@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipeguard"
+dynamic = ["version"]
+description = "Four AI agents build a feature, and a small program guards every handoff between them."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+pipeguard = "pipeguard.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "pipeguard.__version__"}
+
+[tool.setuptools]
+packages = ["pipeguard"]
+
+[tool.setuptools.package-data]
+pipeguard = ["data/*.md", "data/watch/*.py"]
