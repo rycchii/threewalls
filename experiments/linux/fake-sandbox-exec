@@ -1,0 +1,12 @@
+#!/usr/bin/python3 -I
+"""Takes threewalls's macOS sandbox command and runs it with bubblewrap. Only for the Linux trial."""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bwrap import command  # noqa: E402
+
+settings = json.loads(sys.argv[2])
+args = command(settings["work"], settings["readable"], settings["pipe"]) + sys.argv[3:]
+os.execv(args[0], args)
