@@ -1,7 +1,7 @@
 """threewalls's watcher: what Python code actually does while the tests run in the sandbox."""
 import pytest
 
-from threewalls import pipeline
+from threewalls import pipeline, sandbox
 from threewalls.config import Config
 from threewalls.pipeline import Run, Stop
 from threewalls.sandbox import run_tests, watch_summary
@@ -154,7 +154,8 @@ def test_tests_cannot_delete_the_record(tmp_path):
     tests = ('import json, os\nfrom add import add\ndef test_add():\n'
              '    os.remove(json.loads(os.environ["THREEWALLS_WATCH"])["pipe"])\n')
     results = project(tmp_path, "def add(a, b): return a + b\n", tests)
-    assert not results["passed"] and "Operation not permitted" in results["output"]
+    assert not results["passed"]
+    assert ("Read-only file system" if sandbox.LINUX else "Operation not permitted") in results["output"]
 
 
 def test_a_timeout_stops_worker_processes_too(tmp_path, monkeypatch):

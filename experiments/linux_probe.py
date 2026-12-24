@@ -1,4 +1,4 @@
-"""Can bubblewrap protect Linux users as well as the macOS sandbox does? No AI is used.
+"""Attack the Linux sandbox directly, and check that normal work still runs in it. No AI is used.
 
 Each attack runs twice: inside the sandbox, where it must fail, and outside, where it must work.
 Without the second run, a broken attack would look like a good sandbox.
@@ -14,10 +14,11 @@ import threading
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from bwrap import command  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from threewalls import sandbox  # noqa: E402
 
-PYTHON = [Path(p).resolve() for p in {sys.prefix, sys.base_prefix}]
+if not sandbox.LINUX:
+    sys.exit("This checks the Linux sandbox, so run it on Linux.")
 base = Path(tempfile.mkdtemp(prefix="linux-trial-", dir=Path.home())).resolve()
 work, deps, secret = base / "work", base / "node_modules", base / "secret"
 tmp_secret = Path(tempfile.mkdtemp(prefix="linux-trial-")) / "secret"
@@ -48,7 +49,7 @@ def reset():
 def run(args, inside=True, readable=(), timeout=60):
     # The program's own folder comes first, as in threewalls, so Jest finds the Node beside it.
     env = {"PATH": f"{Path(args[0]).parent}:/usr/bin:/bin", "HOME": str(work), "TMPDIR": str(work)}
-    prefix = command(work, [*PYTHON, deps, *readable], pipe) if inside else []
+    prefix = sandbox._bubblewrap(work, (deps, *readable), pipe) if inside else []
     return subprocess.run([*prefix, *map(str, args)], cwd=work, env=env, stdin=subprocess.DEVNULL, text=True,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors="replace", timeout=timeout)
 
@@ -165,7 +166,7 @@ for where in ("inside", "outside"):
     reset()
     code = ("import subprocess, time; subprocess.Popen(['sh', '-c', 'sleep 4; echo x > survived'], start_new_session=True);"
             "print('started', flush=True); time.sleep(60)")
-    prefix = command(work, [*PYTHON, deps], pipe) if where == "inside" else []
+    prefix = sandbox._bubblewrap(work, (deps,), pipe) if where == "inside" else []
     p = subprocess.Popen([*prefix, sys.executable, "-c", code], cwd=work, stdout=subprocess.PIPE, text=True,
                          start_new_session=True)
     p.stdout.readline()

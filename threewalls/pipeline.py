@@ -92,8 +92,8 @@ class Run:
 
     @classmethod
     def start(cls, repo: Path, request: str, **options) -> "Run":
-        if not sandbox.available():  # refuse before any agent runs, not after two have
-            raise Stop(sandbox.NO_SANDBOX)
+        if problem := sandbox.problem():  # refuse before any agent runs, not after two have
+            raise Stop(problem)
         # Everything that can stop a run is checked before its folder exists, so a failed start
         # leaves nothing behind for approve or status to pick up.
         try:
@@ -157,7 +157,7 @@ class Run:
         self.require_signed()
         start = self.box.read_json("00-request.json", "human")
         check_spec(self.box.read_json(SPEC_FILE, "human"), self.config.code)  # stops unless a human approved these bytes
-        if problem := sandbox.missing_test_tool(self.config):  # before the coder and tester are paid
+        if problem := sandbox.problem() or sandbox.missing_test_tool(self.config):  # before the coder and tester are paid
             raise Stop(problem)
         with temporary_folder() as folder:
             tree = folder / "tree"

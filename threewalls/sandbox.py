@@ -1,7 +1,8 @@
 """Run AI-written code and tests with no network and no access to your files.
 
 Tests are code too, so running them is the moment a bad change could act. This
-uses the sandbox built into macOS, and refuses to run where it is missing.
+uses the sandbox built into macOS, or bubblewrap on Linux, and refuses to run
+where neither works.
 """
 import fnmatch
 import json
@@ -17,17 +18,60 @@ from pathlib import Path
 
 from .config import Config
 
-SANDBOX = "/usr/bin/sandbox-exec"
+LINUX = sys.platform == "linux"
+# By full path, so nothing else on your PATH can stand in for it.
+SANDBOX = "/usr/bin/bwrap" if LINUX else "/usr/bin/sandbox-exec"
 WATCHER = Path(__file__).resolve().with_name("data") / "watch"  # holds sitecustomize.py
 # Places personal files and other programs' temporary files live.
-PRIVATE = ["/Users", "/Volumes", "/private/tmp", "/private/var/folders", "/private/var/tmp"]
+# On Linux nothing is visible unless it's added, so this only decides which tool folders need adding.
+PRIVATE = (["/home", "/root", "/opt", "/mnt", "/media", "/srv", "/run", "/var", "/tmp"] if LINUX else
+           ["/Users", "/Volumes", "/private/tmp", "/private/var/folders", "/private/var/tmp"])
+HOMES = "/home" if LINUX else "/Users"
+
+
+# The few files outside /usr that ordinary programs need to start. The rest of /etc stays hidden.
+LINUX_FILES = ["/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d", "/etc/alternatives", "/etc/passwd",
+               "/etc/group", "/etc/nsswitch.conf", "/etc/localtime"]
+
+
+def _python_folders() -> list[Path]:
+    return sorted({Path(p).resolve() for p in (sys.prefix, sys.base_prefix)})
+
+
+def _sandboxed(command: list[str], work: Path, readable: tuple[Path, ...] = (), pipe: Path | None = None) -> list[str]:
+    if LINUX:
+        return [*_bubblewrap(work, readable, pipe), *command]
+    return [SANDBOX, "-p", _profile(work, readable, pipe), *command]
+
+
+def _bubblewrap(work: Path, readable: tuple[Path, ...] = (), pipe: Path | None = None) -> list[str]:
+    """Start from an empty file system with no network, and add only what the tests need."""
+    args = [SANDBOX, "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+            "--ro-bind", "/usr", "/usr"]
+    for name in ("/bin", "/sbin", "/lib", "/lib32", "/lib64"):
+        path = Path(name)
+        if path.is_symlink():  # to a folder in /usr, on most systems
+            args += ["--symlink", os.readlink(path), name]
+        elif path.exists():
+            args += ["--ro-bind", name, name]
+    for name in LINUX_FILES:
+        args += ["--ro-bind-try", name, name]
+    args += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    for path in (WATCHER, *_python_folders(), *readable):
+        if not path.is_relative_to("/usr"):
+            args += ["--ro-bind", str(path), str(path)]
+    args += ["--bind", str(work), str(work)]
+    if pipe:
+        args += ["--bind", str(pipe), str(pipe)]
+    # Last, once the folders above exist: a write anywhere else fails, as on macOS, instead of
+    # seeming to work and landing in a throwaway layer.
+    return args + ["--remount-ro", "/tmp", "--remount-ro", "/", "--chdir", str(work), "--"]
 
 
 def _profile(work: Path, readable: tuple[Path, ...] = (), pipe: Path | None = None) -> str:
     def paths(items):
         return " ".join('(subpath "%s")' % str(p).replace("\\", "\\\\").replace('"', '\\"') for p in items)
 
-    python = {Path(p).resolve() for p in (sys.prefix, sys.base_prefix)}
     return f"""(version 1)
 (allow default)
 (deny network*)
@@ -38,7 +82,7 @@ def _profile(work: Path, readable: tuple[Path, ...] = (), pipe: Path | None = No
 (allow file-write* {paths([work])} (literal "/dev/null"))
 {f'(allow file-write-data (literal "{pipe}"))' if pipe else ""}
 (deny file-read-data {paths(PRIVATE)})
-(allow file-read-data {paths([work, WATCHER, *python, *readable])})
+(allow file-read-data {paths([work, WATCHER, *_python_folders(), *readable])})
 """
 
 
@@ -46,12 +90,39 @@ def run_python(work: Path, args: list[str], timeout: int = 120) -> subprocess.Co
     return run(work, [sys.executable, *args], "src", timeout)
 
 
-NO_SANDBOX = ("threewalls needs the macOS sandbox to run AI-written tests safely, and this system doesn't "
-              "have it. Linux and Windows aren't supported yet.")
+UBUNTU_FIX = """Ubuntu blocks bubblewrap, which threewalls needs to run AI-written tests safely. To allow it,
+install Ubuntu's own security profile for it, once, then try again:
+  sudo apt install apparmor-profiles
+  sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+  sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict"""
+UBUNTU_BLOCK = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
 
 
-def available() -> bool:
-    return Path(SANDBOX).exists()
+def problem() -> str | None:
+    """Why tests can't be sandboxed on this computer, or None. Actually starts bubblewrap, since it can be blocked."""
+    if LINUX and not Path(SANDBOX).exists():
+        return ("threewalls needs bubblewrap to run AI-written tests safely, and it isn't installed. "
+                "Install it, for example: sudo apt install bubblewrap")
+    if not Path(SANDBOX).exists():
+        return ("threewalls needs a sandbox to run AI-written tests safely, and this system doesn't have one it can "
+                "use. It works on macOS and Linux. Windows isn't supported yet.")
+    if not LINUX:
+        return None
+    with tempfile.TemporaryDirectory(prefix="threewalls-") as folder:
+        try:
+            result = subprocess.run(_sandboxed(["/usr/bin/true"], Path(folder).resolve()), stdin=subprocess.DEVNULL,
+                                    capture_output=True, text=True, errors="replace", timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return f"bubblewrap, which threewalls needs to run AI-written tests safely, didn't start: {error}"
+    if result.returncode == 0:
+        return None
+    try:
+        if UBUNTU_BLOCK.read_text().strip() != "0":
+            return UBUNTU_FIX
+    except OSError:
+        pass
+    return ("bubblewrap, which threewalls needs to run AI-written tests safely, can't start here: "
+            f"{result.stderr.strip()[-300:]}")
 
 
 def run(work: Path, command: list[str], code: str, timeout: int = 300, tests: str = "tests",
@@ -60,8 +131,8 @@ def run(work: Path, command: list[str], code: str, timeout: int = 300, tests: st
 
     readable: more folders it may read but not change, such as installed dependencies.
     """
-    if not available():
-        raise RuntimeError(NO_SANDBOX)
+    if not Path(SANDBOX).exists():
+        raise RuntimeError(problem())
     work = work.resolve()
     # The watcher's named pipe, outside the copy. Every Python in the run opens it by path, child
     # programs included; the sandbox lets them write to it, not delete or replace it.
@@ -88,7 +159,7 @@ def run(work: Path, command: list[str], code: str, timeout: int = 300, tests: st
     process = None
     try:
         # Its own process group, so a timeout can stop the test tool's workers too (Jest, vitest).
-        process = subprocess.Popen([SANDBOX, "-p", _profile(work, tuple(readable), pipe), *command], cwd=work,
+        process = subprocess.Popen(_sandboxed(command, work, tuple(readable), pipe), cwd=work,
                                    env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
         try:
@@ -221,6 +292,9 @@ def missing_test_tool(config: Config) -> str | None:
                          readable=tuple(tool_roots(Path(program))))
         except subprocess.TimeoutExpired:
             return None
+    if LINUX and result.returncode and result.stdout.startswith("bwrap: execvp"):
+        return (f"{program}, which your test command uses, is in a folder the sandbox hides. Use a Python in /usr, or "
+                "install threewalls in the same virtual environment as your project's test tools")
     if result.returncode and "No module named 'pytest'" in result.stdout:
         return (f"pytest isn't installed for {program}, which your test command uses. Install it with: "
                 f"{program} -m pip install pytest")
@@ -276,7 +350,8 @@ def tool_roots(program: Path, home: Path | None = None) -> list[Path]:
     sandbox hides. For a tool found in a bin folder there, its install folder (bin's parent)
     is made readable, but only when it looks like a runtime's install (its bin holds node or
     python) and sits at least three levels inside a home folder or other private root. So
-    ~/bin, ~/.local or an app's data folder never opens up.
+    ~/bin, ~/.local or an app's data folder never opens up. In Linux's /opt, where programs
+    are installed side by side, one level is enough.
     """
     home = (home or Path.home()).resolve()
     roots = []
@@ -289,11 +364,11 @@ def tool_roots(program: Path, home: Path | None = None) -> list[Path]:
             continue  # already readable
         if root.is_relative_to(home):
             base = home
-        elif root.is_relative_to("/Users") and len(root.parts) > 2:
+        elif root.is_relative_to(HOMES) and len(root.parts) > 2:
             base = Path(*root.parts[:3])  # someone else's home folder: measured from it, the same way
         else:
             base = max(bases, key=lambda b: len(b.parts))
-        if (len(root.relative_to(base).parts) >= 3 and root not in roots
+        if (len(root.relative_to(base).parts) >= (1 if base == Path("/opt") else 3) and root not in roots
                 and any((root / "bin" / name).exists() for name in RUNTIMES)):
             roots.append(root)
     return [r for r in roots if not any(r != other and r.is_relative_to(other) for other in roots)]
