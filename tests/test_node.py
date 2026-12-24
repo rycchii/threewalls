@@ -195,7 +195,8 @@ def test_jest_runs_with_node_modules(tmp_path):
     results = run_tests(work, parse(JS_REPO), repo)
     assert results["passed"], results["output"]
     assert (results["tests"], results["failures"]) == (1, 0), "real counts from the JSON report"
-    assert results["read_only"] == [str((repo / "node_modules").resolve())]
+    # Node under your home folder (nvm, or GitHub's Macs) adds its own install folder, and nothing else.
+    assert results["read_only"] == [str(p) for p in ((repo / "node_modules").resolve(), *tool_roots(Path(JEST)))]
     assert results["activity"]["watched"] is False, "the watcher only sees Python"
 
 

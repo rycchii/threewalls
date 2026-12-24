@@ -1,0 +1,49 @@
+# Runs the whole test suite on every push and pull request. No AI agents run, and no secrets are used.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: macos-15  # pipeguard needs the macOS sandbox
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      # Actions are pinned to exact commits, so a moved tag can't change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pipeguard and the test tools
+        run: |
+          python -m pip install . pytest
+          npm install --global --ignore-scripts jest@30.5.2
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/vitest" vitest@5.1.2 typescript@5.9.3
+      - name: Check the installed command
+        working-directory: ${{ runner.temp }}
+        run: pipeguard --version
+      - name: Check the macOS sandbox is there  # without it, many tests would skip instead of fail
+        run: test -x /usr/bin/sandbox-exec
+      - name: Run the tests
+        env:
+          PIPEGUARD_VITEST_MODULES: ${{ runner.temp }}/vitest/node_modules
+        run: python -m pytest -q -rs --durations=5
