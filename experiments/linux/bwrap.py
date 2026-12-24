@@ -24,4 +24,7 @@ def command(work, readable=(), pipe=None) -> list[str]:
     args += ["--bind", str(work), str(work)]
     if pipe:
         args += ["--bind", str(pipe), str(pipe)]
+    # Last, so the folders above exist: a write anywhere else now fails, as on macOS, instead of
+    # seeming to work and landing in a throwaway layer.
+    args += ["--remount-ro", "/tmp", "--remount-ro", "/"]
     return args + ["--chdir", str(work), "--"]

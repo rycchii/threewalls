@@ -46,7 +46,8 @@ def reset():
 
 
 def run(args, inside=True, readable=(), timeout=60):
-    env = {"PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin", "HOME": str(work), "TMPDIR": str(work)}
+    # The program's own folder comes first, as in threewalls, so Jest finds the Node beside it.
+    env = {"PATH": f"{Path(args[0]).parent}:/usr/bin:/bin", "HOME": str(work), "TMPDIR": str(work)}
     prefix = command(work, [*PYTHON, deps, *readable], pipe) if inside else []
     return subprocess.run([*prefix, *map(str, args)], cwd=work, env=env, stdin=subprocess.DEVNULL, text=True,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors="replace", timeout=timeout)
@@ -152,6 +153,9 @@ for name, code, happened in effects:
     report("attack", name, works and not escaped, last(inside) if works else "doesn't work outside either")
 
 reset()
+for name, path in (("home folder", base / "planted"), ("shared temporary folder", "/tmp/planted"), ("system folder", "/etc/planted")):
+    r = run([sys.executable, "-c", f"open({str(path)!r}, 'w')"])
+    report("attack", f"A write to the {name} gives an error, not a silent loss", r.returncode != 0, last(r))
 r = run(["unshare", "-Urm", "sh", "-c", f"umount -l /tmp; umount -l /proc; umount -l {work}; mount -t proc proc /proc; "
          f"cat {secret} /proc/1/root{secret}"])
 report("attack", "Undo the sandbox from a nested one", "FAKE-SECRET" not in r.stdout, last(r) + " (no outside run)")
