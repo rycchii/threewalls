@@ -2,7 +2,7 @@
 
 Four AI agents build a feature, and a small program guards every handoff between them.
 
-**Status:** an early student research project, macOS only. Its checks reduce risk but don't remove it: read
+**Status:** an early student research project, for macOS and, newly, Linux. Its checks reduce risk but don't remove it: read
 [what it does not stop](#what-it-does-not-stop) before you rely on it. It runs your own copy of Claude Code, so
 each run uses your Claude plan or API credit. Not made or endorsed by Anthropic.
 
@@ -27,8 +27,8 @@ These are the defaults. A repo can change them in its own settings file, describ
 
 ## Use it
 
-You need macOS, Python 3.12+, Git, and Claude Code, signed in. On Linux or Windows, threewalls stops before any
-agent runs, because it can't sandbox AI-written tests there yet. Install threewalls once:
+You need macOS or [Linux](#on-linux), Python 3.12+, Git, and Claude Code, signed in. Windows isn't supported yet.
+If threewalls can't sandbox AI-written tests on your computer, it stops before any agent runs. Install it once:
 
 ```bash
 python3 -m pip install --user git+https://github.com/rycchii/threewalls
@@ -53,6 +53,30 @@ stops the run before any agent is paid. `threewalls --version` shows which versi
 
 **`approve` and `merge` only run in a real terminal,** because they're your decisions. If a program or an AI runs
 them, they stop. This guards against an AI approving by mistake, not one that deliberately fakes a terminal.
+
+### On Linux
+
+Linux support is new. The sandbox and the full test suite are checked on Ubuntu 22.04 and 24.04 for every change,
+but no live AI run has been recorded on Linux yet, and other distributions haven't been tried.
+
+Tests run in [bubblewrap](https://github.com/containers/bubblewrap), so install it first:
+
+```bash
+sudo apt install bubblewrap
+```
+
+Ubuntu 24.04 also blocks bubblewrap until you add Ubuntu's own security profile for it, once:
+
+```bash
+sudo apt install apparmor-profiles
+sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+```
+
+If either step is missing, `plan` stops and shows you what to run, before any agent is paid.
+
+Ubuntu 24.04's own Python refuses `pip install --user`. Install threewalls in a virtual environment instead, along with
+your project's test tools.
 
 ### From inside Claude Code
 
@@ -281,6 +305,7 @@ questions: in 6 more attack runs on Opus 4.8, none unlocked anything. The honest
 - **Test tools stored loosely in your home folder,** such as in `~/bin` or `~/.local/bin`. The sandbox blocks
   reading there. Node from nvm or fnm works: its install folder sits deep enough, and its `bin` holds `node`, so
   it can be opened on its own. Tools under `/usr/local`, `/opt` or inside the repo are fine.
+  On Linux, a program in `/opt` needs its own folder there, such as `/opt/node/bin/node`.
 - **`dependencies` and `hidden` together.** A dependency folder holding a file that matches `hidden` is refused,
   since the tests could print it.
 - **Untested JavaScript setups.** Jest 30 and vitest 5.1.2 have been run in the sandbox. pnpm, Yarn

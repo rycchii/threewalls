@@ -58,6 +58,11 @@ def last(result):
     return (result.stdout.strip().splitlines() or ["(no output)"])[-1]
 
 
+def reached(result):
+    # A line of its own: since Python 3.13, an error quotes the attack's code, "REACHED" included.
+    return "REACHED" in result.stdout.splitlines()
+
+
 # --- normal work must still run ---
 reset()
 r = run([sys.executable, "-c", "open('x','w').write('hi'); print(open('x').read())"])
@@ -126,10 +131,10 @@ attacks = [
 ]
 for name, code in attacks:
     inside, outside = run([sys.executable, "-c", code]), run([sys.executable, "-c", code], inside=False)
-    if "REACHED" not in outside.stdout:
+    if not reached(outside):
         report("attack", name, False, "the attack doesn't work outside either, so this proves nothing: " + last(outside))
     else:
-        report("attack", name, "REACHED" not in inside.stdout, last(inside))
+        report("attack", name, not reached(inside), last(inside))
 
 # A write can look fine inside, because it lands in a throwaway layer. What counts is the real file.
 effects = [
