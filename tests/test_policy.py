@@ -5,9 +5,9 @@ import sys
 
 import pytest
 
-from pipeguard.agent import POLICY
-from pipeguard.policy import decide
-from pipeguard.roles import CODER, PLANNER, REVIEWER, TESTER
+from threewalls.agent import POLICY
+from threewalls.policy import decide
+from threewalls.roles import CODER, PLANNER, REVIEWER, TESTER
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ def test_symlinks_cannot_escape(root, tmp_path):
 
 def run_hook(root, stdin):
     options = {"root": str(root), "role": "coder", "write_dir": "src", "denials": str(root.parent / "denials")}
-    return subprocess.run([sys.executable, "-I", POLICY], env={"PIPEGUARD_POLICY": json.dumps(options)},
+    return subprocess.run([sys.executable, "-I", POLICY], env={"THREEWALLS_POLICY": json.dumps(options)},
                           input=stdin, capture_output=True, text=True)
 
 

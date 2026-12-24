@@ -13,7 +13,7 @@ demo-repo/
 .env
 .env.*
 
-# Personal Claude Code setup, not part of pipeguard
+# Personal Claude Code setup, not part of threewalls
 .agents/
 .claude/
 skills-lock.json

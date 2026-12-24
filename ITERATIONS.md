@@ -1,5 +1,7 @@
 # Iterations
 
+pipeguard was renamed threewalls in round 21. Earlier rounds keep the old name, as written at the time.
+
 The improvement loop's log. Goal: anyone can use pipeguard in their own workflow.
 
 ## Backlog
@@ -903,3 +905,24 @@ didn't work well.
 
 **Not covered:** only `python -m pytest` commands are checked for pytest. A missing `dependencies` folder, such as
 `node_modules`, is still found only after the coder and tester have run. Version 0.12.0.
+
+## Round 21: a new name, and tests on GitHub
+
+**Why:** the PyPI name `pipeguard` belongs to an unrelated project, and a rename is cheapest before anyone installs it.
+
+| Was | Now |
+|---|---|
+| `pipeguard` command, package and GitHub repo | `threewalls` |
+| `.pipeguard.toml` | `.threewalls.toml` |
+| `~/.pipeguard/ledger.key`, `PIPEGUARD_KEY_FILE` | `~/.threewalls/ledger.key`, `THREEWALLS_KEY_FILE` |
+| `/pipeguard` in Claude Code | `/threewalls` |
+| `pipeguard:allow` on a line with a fake key | `threewalls:allow` |
+
+**The old names aren't read.** A repo that still has `.pipeguard.toml` gets the default settings, so rename the file.
+Runs started before the rename can't be continued. Recorded results in `experiments/*.jsonl` keep the old name.
+The reviewer's prompt names the tool, so that one word changed there. No live runs were made with it.
+
+**Tests on GitHub:** `.github/workflows/tests.yml` runs the suite on macOS for every push to `main` and every pull
+request, with Jest and vitest installed so nothing is skipped. One Jest test wrongly assumed Node is installed
+outside the home folder, and was corrected. Known gap: Jest installed in a different folder from Node can't find
+Node inside the sandbox. Version 0.13.0.

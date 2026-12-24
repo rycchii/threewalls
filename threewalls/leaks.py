@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-ALLOW = "pipeguard:allow"  # put on a line holding a known fake, like a test fixture
+ALLOW = "threewalls:allow"  # put on a line holding a known fake, like a test fixture
 MAX_BYTES = 2_000_000
 
 # Formats with distinctive prefixes, so ordinary code rarely matches by accident.

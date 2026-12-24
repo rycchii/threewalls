@@ -90,7 +90,7 @@ from what the code happens to do: if the code is wrong, your test should fail. {
 Do not mock the code under test. List any suspected bugs under concerns."""),
     "reviewer": (None, VERDICT, """
 You are the REVIEWER. You are read-only. Compare the spec (.pipeline/01-spec.json), the full change
-(.pipeline/diff.patch), the real test results (.pipeline/test-results.json), and lines pipeguard
+(.pipeline/diff.patch), the real test results (.pipeline/test-results.json), and lines threewalls
 flagged for using the network, running commands, reading secrets, writing files or hiding what
 they call (.pipeline/flags.json).
 .pipeline/02-changes.json and .pipeline/03-tests.json include other agents' claims: check them

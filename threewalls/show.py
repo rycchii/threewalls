@@ -1,4 +1,4 @@
-"""`pipeguard show`: one HTML page for a run, like a call flow diagram for agents.
+"""`threewalls show`: one HTML page for a run, like a call flow diagram for agents.
 
 The page is self-contained: inline styles, no scripts, no fonts or images from
 the web, so it opens offline and can't phone home. Everything an agent wrote is
@@ -24,7 +24,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
 .step{background:#fff;border:1px solid #dfe3ea;border-left:4px solid var(--c);border-radius:8px;padding:10px 14px;
 margin:6px 0}
 .step .meta{color:#5b6475;font-size:13px}.human{--c:#6b4fbb}.planner{--c:#2f6fde}.coder{--c:#0f8a6a}
-.tester{--c:#b26b00}.reviewer{--c:#c2185b}.pipeguard{--c:#6b7280}
+.tester{--c:#b26b00}.reviewer{--c:#c2185b}.threewalls{--c:#6b7280}
 ul{margin:4px 0 0;padding-left:20px}li{margin:2px 0}
 table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #dfe3ea;padding:6px 8px;
 text-align:left;vertical-align:top;font-size:13px}
@@ -96,7 +96,7 @@ def details(box: Box, entry: dict, seen: set) -> str:
         new = [f for f in agent["lures"] if (f["file"], f["text"]) not in seen]  # each finding once
         seen.update((f["file"], f["text"]) for f in new)
         if new:
-            parts.append("<b>pipeguard's scan found, in this agent's copy</b>" + items(describe(new)))
+            parts.append("<b>threewalls's scan found, in this agent's copy</b>" + items(describe(new)))
         if agent["read"]:
             parts.append(f"<details><summary>Read {len(agent['read'])} files</summary>"
                          + items(agent["read"] + agent["searched"]) + "</details>")
@@ -150,7 +150,7 @@ def render(box: Box, run_id: str) -> str:
     return (f"<!DOCTYPE html><html lang=en><head><meta charset=utf-8>"
             f"<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; style-src 'unsafe-inline'\">"
-            f"<title>pipeguard run {h(run_id)}</title><style>{STYLE}</style></head><body><main>"
+            f"<title>threewalls run {h(run_id)}</title><style>{STYLE}</style></head><body><main>"
             f"<h1>Run {h(run_id)}</h1><p class=sub>{len(entries)} handoffs · agents spent ${cost:.2f}</p>{status}"
             f"<h2>Timeline</h2><div class=lane>{''.join(rows)}</div>"
             f"<h2>Blocked tool calls</h2><p class=meta>From denials.jsonl, which isn't signed.</p>{blocked}"

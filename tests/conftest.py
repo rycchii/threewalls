@@ -17,4 +17,4 @@ def this_python_first(monkeypatch):
 @pytest.fixture(autouse=True)
 def own_signing_key(monkeypatch, tmp_path_factory):
     """Tests sign ledgers with a throwaway key, never the one in your home folder."""
-    monkeypatch.setenv("PIPEGUARD_KEY_FILE", str(tmp_path_factory.mktemp("key") / "ledger.key"))
+    monkeypatch.setenv("THREEWALLS_KEY_FILE", str(tmp_path_factory.mktemp("key") / "ledger.key"))

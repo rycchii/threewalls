@@ -46,7 +46,7 @@ def run_python(work: Path, args: list[str], timeout: int = 120) -> subprocess.Co
     return run(work, [sys.executable, *args], "src", timeout)
 
 
-NO_SANDBOX = ("pipeguard needs the macOS sandbox to run AI-written tests safely, and this system doesn't "
+NO_SANDBOX = ("threewalls needs the macOS sandbox to run AI-written tests safely, and this system doesn't "
               "have it. Linux and Windows aren't supported yet.")
 
 
@@ -65,7 +65,7 @@ def run(work: Path, command: list[str], code: str, timeout: int = 300, tests: st
     work = work.resolve()
     # The watcher's named pipe, outside the copy. Every Python in the run opens it by path, child
     # programs included; the sandbox lets them write to it, not delete or replace it.
-    pipe_folder = Path(tempfile.mkdtemp(prefix="pipeguard-watch-")).resolve()
+    pipe_folder = Path(tempfile.mkdtemp(prefix="threewalls-watch-")).resolve()
     pipe = pipe_folder / "events"
     os.mkfifo(pipe, 0o600)
     reader = os.open(pipe, os.O_RDONLY | os.O_NONBLOCK)
@@ -75,7 +75,7 @@ def run(work: Path, command: list[str], code: str, timeout: int = 300, tests: st
         "PATH": f"{Path(command[0]).parent}:/usr/bin:/bin", "HOME": str(work), "TMPDIR": str(work),
         "LANG": "en_US.UTF-8", "CI": "1", "PYTHONPATH": f"{WATCHER}:{work / code}", "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONNOUSERSITE": "1", "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
-        "PIPEGUARD_WATCH": json.dumps({"root": str(work), "code": code, "tests": tests, "pipe": str(pipe)}),
+        "THREEWALLS_WATCH": json.dumps({"root": str(work), "code": code, "tests": tests, "pipe": str(pipe)}),
     }
     chunks: list[bytes] = []
 
@@ -215,7 +215,7 @@ def missing_test_tool(config: Config) -> str | None:
             or not Path(command[0]).name.startswith("python")):
         return None
     program = str(Path(program).absolute())
-    with tempfile.TemporaryDirectory(prefix="pipeguard-") as folder:
+    with tempfile.TemporaryDirectory(prefix="threewalls-") as folder:
         try:
             result = run(Path(folder), [program, *flags, "-c", "import pytest"], config.code, timeout=60,
                          readable=tuple(tool_roots(Path(program))))

@@ -1,11 +1,11 @@
-"""Repos that aren't Python with src/ and tests/ can describe themselves in .pipeguard.toml."""
+"""Repos that aren't Python with src/ and tests/ can describe themselves in .threewalls.toml."""
 import pytest
 
-from pipeguard.config import CONFIG_FILE, Config, ConfigError, parse
-from pipeguard.handoff import TamperError
-from pipeguard.pipeline import SPEC_FILE, Run, Stop
-from pipeguard.roles import make_roles
-from pipeguard.workspace import PolicyViolation, git
+from threewalls.config import CONFIG_FILE, Config, ConfigError, parse
+from threewalls.handoff import TamperError
+from threewalls.pipeline import SPEC_FILE, Run, Stop
+from threewalls.roles import make_roles
+from threewalls.workspace import PolicyViolation, git
 
 from test_pipeline import SPEC, Agents, plan_and_approve
 
@@ -43,7 +43,7 @@ def test_roles_follow_the_config():
 
 @pytest.mark.parametrize("text", [
     'code = "."', 'code = ""', 'code = "../elsewhere"', 'code = "/etc"', 'code = "a/../b"',
-    'code = ".git/hooks"', 'code = ".pipeline"', 'tests = ".claude"', 'code = ".pipeguard.toml"',
+    'code = ".git/hooks"', 'code = ".pipeline"', 'tests = ".claude"', 'code = ".threewalls.toml"',
     'code = "a\\\\b"', 'code = "app"\ntests = "app"', 'code = "app"\ntests = "app/tests"',
     'code = "app/src"\ntests = "app"', 'test_command = []', 'test_command = "npm test"',
     'test_command = ["npm", 5]', 'colour = "blue"', '[models]\nboss = "x"', '[models]\ncoder = ""',
@@ -148,7 +148,7 @@ def test_a_missing_test_program_stops_before_any_agent_runs(shell_repo):
 
 
 def test_a_test_program_that_vanishes_mid_run_fails_clearly(shell_repo, monkeypatch):
-    monkeypatch.setattr("pipeguard.sandbox.missing_test_tool", lambda config: None)  # it was there at the check
+    monkeypatch.setattr("threewalls.sandbox.missing_test_tool", lambda config: None)  # it was there at the check
     (shell_repo / CONFIG_FILE).write_text(SHELL_REPO.replace('["sh"', '["no-such-runner-xyz"'))
     git(shell_repo, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-qam", "runner")
     run = Run.start(shell_repo, "add", agent=shell_agents(), say=lambda _: None)

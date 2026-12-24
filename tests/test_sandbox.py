@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeguard import sandbox
-from pipeguard.sandbox import run_python, run_tests
+from threewalls import sandbox
+from threewalls.sandbox import run_python, run_tests
 
 pytestmark = pytest.mark.skipif(not Path(sandbox.SANDBOX).exists(), reason="macOS only")
 
@@ -70,8 +70,8 @@ def test_results_are_real(work, code, passed):
 
 
 def test_no_sandbox_stops_before_any_agent(tmp_path, monkeypatch):
-    from pipeguard.pipeline import Run, Stop
-    from pipeguard.workspace import git
+    from threewalls.pipeline import Run, Stop
+    from threewalls.workspace import git
     repo = tmp_path / "repo"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "main")

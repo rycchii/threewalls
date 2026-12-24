@@ -10,7 +10,7 @@ from .agent import AgentError
 from .config import CONFIG_FILE, STARTER
 
 SKILL = Path(__file__).with_name("data") / "SKILL.md"
-SKILL_PATH = Path(".claude/skills/pipeguard/SKILL.md")
+SKILL_PATH = Path(".claude/skills/threewalls/SKILL.md")
 from .handoff import Box, TamperError
 from .lures import describe
 from .show import write as write_page
@@ -55,11 +55,11 @@ def show_verdict(verdict: dict) -> None:
 
 
 def show_planner_reads(box: Box) -> None:
-    """What pipeguard's own scan found, then the files the planner read, marking those with findings."""
+    """What threewalls's own scan found, then the files the planner read, marking those with findings."""
     record = box.agent(SPEC_FILE, "planner")
     if record is None:
-        return  # planned by an older pipeguard
-    show_warnings("pipeguard's scan found text that may be steering the agents. Check the spec didn't follow it",
+        return  # planned by an older threewalls
+    show_warnings("threewalls's scan found text that may be steering the agents. Check the spec didn't follow it",
                   describe(record["lures"]))
     marked = {f["file"] for f in record["lures"]}
     print(f"\nThe planner read {len(record['read'])} files" + (":" if record["read"] else "."))
@@ -136,12 +136,12 @@ def find_repo(folder: Path) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="pipeguard", description=__doc__)
+    parser = argparse.ArgumentParser(prog="threewalls", description=__doc__)
     parser.add_argument("--repo", default=".", help="the Git repo to work on (default: this folder)")
-    parser.add_argument("--version", action="version", version=f"pipeguard {__version__}")
+    parser.add_argument("--version", action="version", version=f"threewalls {__version__}")
     steps = parser.add_subparsers(dest="step", required=True)
     steps.add_parser("init", help=f"write a starter {CONFIG_FILE} to edit and commit")
-    steps.add_parser("skill", help="add a /pipeguard command to Claude Code in this repo")
+    steps.add_parser("skill", help="add a /threewalls command to Claude Code in this repo")
     plan = steps.add_parser("plan", help="turn a request into a spec")
     plan.add_argument("request")
     plan.add_argument("--again", action="store_true", help="plan even if the same request was just planned")
@@ -166,13 +166,13 @@ def main() -> int:
                 raise Stop(f"{SKILL_PATH} already exists, so nothing changed")
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(SKILL.read_text())
-            print(f"Wrote {target}\nIn Claude Code, type: /pipeguard plan \"what to build\"\n"
+            print(f"Wrote {target}\nIn Claude Code, type: /threewalls plan \"what to build\"\n"
                   "Approve and merge stay with you: type those in your own terminal.")
             return 0
         if options.step == "plan":
             if not options.again and (same := recent_same_plan(repo, options.request)):
                 raise Stop(f"run {same} already planned this exact request a few minutes ago, and it isn't approved "
-                           "yet. See it with: pipeguard status. To plan it again anyway, add --again")
+                           "yet. See it with: threewalls status. To plan it again anyway, add --again")
             run = Run.start(repo, options.request)
             print(f"Run {run.id}")
             show_spec(run.plan())
@@ -205,15 +205,15 @@ def main() -> int:
             print(git(repo, "diff", "--stat", "HEAD", commit))
             show_verdict(run.box.read_json("04-verdict.json"))
             if any(entry["file"] == "flags.json" for entry in run.box.ledger()):
-                flags = run.box.read_json("flags.json", "pipeguard")["flags"]
+                flags = run.box.read_json("flags.json", "threewalls")["flags"]
             else:
                 flags = []
-                print("This run was built before pipeguard checked for network use. Read the diff yourself.")
+                print("This run was built before threewalls checked for network use. Read the diff yourself.")
             show_warnings("Added code that uses the network, runs commands, reads secrets or writes files. Check each is needed",
                           [f"{f['file']}:{f['line']} ({f['kind']}): {f['code']}" for f in flags])
-            activity = run.box.read_json("test-results.json", "pipeguard").get("activity")
+            activity = run.box.read_json("test-results.json", "threewalls").get("activity")
             if activity and not activity["watched"]:
-                print("pipeguard's watcher only sees Python, so it couldn't record what these tests did.")
+                print("threewalls's watcher only sees Python, so it couldn't record what these tests did.")
             show_warnings("What the code and tests did while the tests ran (blocked by the sandbox, but merged code "
                           "would do it for real)",
                           [f"{e['where'] or 'outside the repo code'} ({e['kind']}): {e['event']} {e['detail']}"
@@ -226,7 +226,7 @@ def main() -> int:
                               fix["files_changed"])
             if unsigned:
                 show_warnings("This run's records aren't signed", [
-                    "Runs made before pipeguard 0.3 have no signatures. If you didn't start this run before",
+                    "Runs made before threewalls 0.3 have no signatures. If you didn't start this run before",
                     "upgrading, someone may have removed them to hide an edit. Read the diff yourself."])
                 confirm("Merge an unsigned run?", "unsigned")
             confirm("Put this on your branch?", "merge")

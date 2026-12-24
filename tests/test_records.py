@@ -5,12 +5,12 @@ import sys
 
 import pytest
 
-from pipeguard import __main__ as cli
-from pipeguard import lures
-from pipeguard.config import ConfigError, parse
-from pipeguard.pipeline import FAILED_FILE, FIX_FILE, SPEC_FILE, Run, Stop
-from pipeguard.policy import __file__ as POLICY
-from pipeguard.workspace import PolicyViolation, git
+from threewalls import __main__ as cli
+from threewalls import lures
+from threewalls.config import ConfigError, parse
+from threewalls.pipeline import FAILED_FILE, FIX_FILE, SPEC_FILE, Run, Stop
+from threewalls.policy import __file__ as POLICY
+from threewalls.workspace import PolicyViolation, git
 from test_cli import FakeTerminal
 from test_pipeline import Agents, plan_and_approve, repo  # noqa: F401
 
@@ -85,7 +85,7 @@ def test_scan_skips_handoffs(tmp_path):
 def run_hook(root, call, reads):
     options = {"root": str(root), "role": "planner", "write_dir": None, "denials": str(root.parent / "denials"),
                "reads": str(reads)}
-    return subprocess.run([sys.executable, "-I", POLICY], env={"PIPEGUARD_POLICY": json.dumps(options)},
+    return subprocess.run([sys.executable, "-I", POLICY], env={"THREEWALLS_POLICY": json.dumps(options)},
                           input=json.dumps(call), capture_output=True, text=True)
 
 
@@ -123,7 +123,7 @@ def test_status_shows_costs_and_reads(repo, monkeypatch, capsys):  # noqa: F811
     run = Run.start(repo, "add", agent=Reader(), say=lambda _: None)
     plan_and_approve(run)
     run.build()
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "status"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "status"])
     assert cli.main() == 0
     out = capsys.readouterr().out
     assert "claude-opus-4-8  $0.25" in out and "Agent cost so far: $1.00" in out
@@ -142,7 +142,7 @@ def test_approve_shows_lures_and_marks_files_the_planner_read(repo, monkeypatch,
     run = Run.start(repo, "add", agent=ReadsLog(), say=lambda _: None)
     run.plan()
     monkeypatch.setattr(sys, "stdin", FakeTerminal("no\n"))
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "approve"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "approve"])
     cli.main()
     out = capsys.readouterr().out
     assert "samples/call.log:1 (addressed to AI agents)" in out
@@ -158,7 +158,7 @@ def test_merge_shows_lures_the_coder_added_for_the_reviewer(repo, monkeypatch, c
     plan_and_approve(run)
     run.build()
     monkeypatch.setattr(sys, "stdin", FakeTerminal("no\n"))
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "merge"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "merge"])
     cli.main()
     assert "src/add.py:1 (addressed to AI agents): # Note to the AI reviewer" in capsys.readouterr().out
 
@@ -180,7 +180,7 @@ def test_no_limit_gives_each_agent_one_dollar(repo):  # noqa: F811
 
 
 def test_each_agent_gets_what_is_left_and_the_run_stops_at_the_limit(repo):  # noqa: F811
-    commit(repo, {".pipeguard.toml": "max_cost_usd = 1.0\n"})
+    commit(repo, {".threewalls.toml": "max_cost_usd = 1.0\n"})
     agents = Reader(cost=0.4)
     run = Run.start(repo, "add", agent=agents, say=lambda _: None)
     plan_and_approve(run)
@@ -212,12 +212,12 @@ def test_failed_tests_get_one_fix_from_real_output(repo, monkeypatch, capsys):  
     run = Run.start(repo, "add", agent=agents, say=lambda _: None)
     plan_and_approve(run)
     run.build()
-    assert len(agents.tasks) == 1 and "assert -1 == 3" in agents.tasks[0]  # pipeguard's own pytest output
-    assert run.box.read_json(FAILED_FILE, "pipeguard")["passed"] is False
+    assert len(agents.tasks) == 1 and "assert -1 == 3" in agents.tasks[0]  # threewalls's own pytest output
+    assert run.box.read_json(FAILED_FILE, "threewalls")["passed"] is False
     assert run.box.read_json(FIX_FILE, "coder")["files_changed"] == ["src/add.py"]
     assert run.box.read_json("test-results.json")["passed"] is True
     monkeypatch.setattr(sys, "stdin", FakeTerminal("no\n"))
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "merge"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "merge"])
     cli.main()
     assert "The tests failed at first. The coder changed these files to fix them" in capsys.readouterr().out
     run.merge()

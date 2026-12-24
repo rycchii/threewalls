@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from pipeguard import sandbox
-from pipeguard.config import CONFIG_FILE, ConfigError, parse
-from pipeguard.pipeline import Run, Stop
-from pipeguard.sandbox import (DependencyError, link_dependencies, read_json_report, run_tests,
+from threewalls import sandbox
+from threewalls.config import CONFIG_FILE, ConfigError, parse
+from threewalls.pipeline import Run, Stop
+from threewalls.sandbox import (DependencyError, link_dependencies, read_json_report, run_tests,
                                tool_roots)
-from pipeguard.workspace import git
+from threewalls.workspace import git
 
 from test_config import plan_and_approve
 from test_pipeline import SPEC, Agents
@@ -284,11 +284,11 @@ def test_a_javascript_bug_blocks_the_merge(js_repo):
 
 # --- vitest and TypeScript ---
 # The suite never downloads anything. To run these, install vitest and typescript somewhere and point
-# PIPEGUARD_VITEST_MODULES at that node_modules folder (round 14 used vitest 5.1.2, TypeScript 5).
+# THREEWALLS_VITEST_MODULES at that node_modules folder (round 14 used vitest 5.1.2, TypeScript 5).
 
-VITEST_MODULES = Path(os.environ.get("PIPEGUARD_VITEST_MODULES", "/nonexistent"))
+VITEST_MODULES = Path(os.environ.get("THREEWALLS_VITEST_MODULES", "/nonexistent"))
 needs_vitest = pytest.mark.skipif(not ((VITEST_MODULES / ".bin/vitest").exists() and Path(sandbox.SANDBOX).exists()),
-                                  reason="set PIPEGUARD_VITEST_MODULES to a node_modules with vitest and typescript")
+                                  reason="set THREEWALLS_VITEST_MODULES to a node_modules with vitest and typescript")
 TS_REPO = """
 language = "TypeScript"
 dependencies = ["node_modules"]

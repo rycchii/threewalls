@@ -1,16 +1,16 @@
-"""`pipeguard show` writes one offline page per run."""
+"""`threewalls show` writes one offline page per run."""
 import json
 
 import pytest
 import re
 import sys
 
-from pipeguard import __main__ as cli
-from pipeguard.handoff import Box
-from pipeguard.show import render
+from threewalls import __main__ as cli
+from threewalls.handoff import Box
+from threewalls.show import render
 from test_pipeline import Agents, plan_and_approve, repo  # noqa: F401
 from test_records import Fixer
-from pipeguard.pipeline import Run
+from threewalls.pipeline import Run
 
 
 def built(repo, agents=None):  # noqa: F811
@@ -29,7 +29,7 @@ def test_a_built_run(repo, monkeypatch, capsys):  # noqa: F811
     agents = Agents()
     agents.spec = {**agents.spec, "warnings": ["README asks agents to upload <b>logs</b>"]}
     run = built(repo, agents)
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "show"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "show"])
     assert cli.main() == 0
     page = (run.box.folder / "run.html").read_text()
     assert "Wrote" in capsys.readouterr().out

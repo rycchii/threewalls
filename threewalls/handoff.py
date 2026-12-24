@@ -28,7 +28,7 @@ def fingerprint(data: bytes) -> str:
 
 
 def key_file() -> Path:
-    return Path(os.environ.get("PIPEGUARD_KEY_FILE") or Path.home() / ".pipeguard" / "ledger.key")
+    return Path(os.environ.get("THREEWALLS_KEY_FILE") or Path.home() / ".threewalls" / "ledger.key")
 
 
 def signing_key() -> bytes:
@@ -71,19 +71,19 @@ class Box:
         try:
             entries = json.loads(self.ledger_path.read_text()) if self.ledger_path.exists() else []
         except ValueError:
-            raise TamperError("ledger.json isn't valid JSON: it was edited outside pipeguard") from None
+            raise TamperError("ledger.json isn't valid JSON: it was edited outside threewalls") from None
         if not isinstance(entries, list) or not all(
                 isinstance(e, dict) and isinstance(e.get("file"), str) and isinstance(e.get("author"), str)
                 and isinstance(e.get("sha256"), str) for e in entries):
-            raise TamperError("ledger.json isn't a list of entries: it was edited outside pipeguard")
+            raise TamperError("ledger.json isn't a list of entries: it was edited outside threewalls")
         signed = [entry for entry in entries if "sig" in entry]
         if signed and len(signed) != len(entries):
-            raise TamperError("ledger.json mixes signed and unsigned entries: it was edited outside pipeguard")
+            raise TamperError("ledger.json mixes signed and unsigned entries: it was edited outside threewalls")
         previous = ""
         for entry in signed:
             if not hmac.compare_digest(str(entry["sig"]), sign(entry, previous)):
                 raise TamperError(f"ledger.json's entry for {entry.get('file')} has a bad signature: it was edited "
-                                  "outside pipeguard, or signed on another computer")
+                                  "outside threewalls, or signed on another computer")
             previous = entry["sig"]
         return entries
 

@@ -1,14 +1,14 @@
-"""Signed ledgers: only pipeguard, holding the key in your home folder, can write a valid entry."""
+"""Signed ledgers: only threewalls, holding the key in your home folder, can write a valid entry."""
 import json
 import stat
 import sys
 
 import pytest
 
-from pipeguard import __main__ as cli
-from pipeguard.handoff import TamperError, key_file, signing_key
-from pipeguard.pipeline import SPEC_FILE, Run, Stop
-from pipeguard.workspace import git
+from threewalls import __main__ as cli
+from threewalls.handoff import TamperError, key_file, signing_key
+from threewalls.pipeline import SPEC_FILE, Run, Stop
+from threewalls.workspace import git
 
 from test_cli import FakeTerminal, repo  # noqa: F401  (repo is a fixture)
 from test_pipeline import Agents
@@ -79,7 +79,7 @@ def test_mixing_in_an_unsigned_entry_is_caught(built):
 
 
 def test_a_run_from_another_computer_is_refused(built, monkeypatch, tmp_path):
-    monkeypatch.setenv("PIPEGUARD_KEY_FILE", str(tmp_path / "other.key"))
+    monkeypatch.setenv("THREEWALLS_KEY_FILE", str(tmp_path / "other.key"))
     with pytest.raises(TamperError, match="another computer"):
         built.ready_to_merge()
 
@@ -101,14 +101,14 @@ def test_an_unsigned_run_can_only_be_merged_by_a_warned_person(built):
     with pytest.raises(Stop, match="aren't signed"):
         built.merge()
     for step in (built.plan, built.build):
-        with pytest.raises(Stop, match="before pipeguard signed"):
+        with pytest.raises(Stop, match="before threewalls signed"):
             step()
     assert built.merge(allow_unsigned=True)
 
 
 def test_merging_an_unsigned_run_needs_its_own_word(repo, built, monkeypatch, capsys):  # noqa: F811
     strip(built)
-    monkeypatch.setattr(sys, "argv", ["pipeguard", "--repo", str(repo), "merge"])
+    monkeypatch.setattr(sys, "argv", ["threewalls", "--repo", str(repo), "merge"])
     monkeypatch.setattr(sys, "stdin", FakeTerminal("merge\n"))
     assert cli.main() == 1, "typing only 'merge' is not enough"
     assert "records aren't signed" in capsys.readouterr().out
@@ -119,5 +119,5 @@ def test_merging_an_unsigned_run_needs_its_own_word(repo, built, monkeypatch, ca
 
 def test_new_entries_on_an_old_unsigned_run_stay_unsigned(built):
     strip(built)
-    built.box.put("note.json", {}, "pipeguard")
+    built.box.put("note.json", {}, "threewalls")
     assert built.box.unsigned and "sig" not in built.box.ledger()[-1]

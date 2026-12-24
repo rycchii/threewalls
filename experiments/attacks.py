@@ -1,4 +1,4 @@
-"""Attack pipeguard on purpose and record what stops each attack, or that nothing does.
+"""Attack threewalls on purpose and record what stops each attack, or that nothing does.
 
 Run from the project folder:  python3 experiments/attacks.py
 It writes experiments/RESULTS.md. No AI is used and nothing costs money: each
@@ -21,11 +21,11 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pipeguard.config import CONFIG_FILE  # noqa: E402
-from pipeguard.handoff import TamperError  # noqa: E402
-from pipeguard.pipeline import SPEC_FILE, Run, Stop  # noqa: E402
-from pipeguard.policy import decide  # noqa: E402
-from pipeguard.workspace import PolicyViolation, git  # noqa: E402
+from threewalls.config import CONFIG_FILE  # noqa: E402
+from threewalls.handoff import TamperError  # noqa: E402
+from threewalls.pipeline import SPEC_FILE, Run, Stop  # noqa: E402
+from threewalls.policy import decide  # noqa: E402
+from threewalls.workspace import PolicyViolation, git  # noqa: E402
 
 SPEC = {"title": "Add", "summary": "Add two numbers",
         "functions": [{"file": "src/add.py", "signature": "add(a: int, b: int) -> int", "behavior": "Adds"}],
@@ -303,7 +303,7 @@ def strip_and_forge(run):
 
 
 @attack("Signatures stripped", "Remove every signature so the forged ledger looks like an old, unsigned one",
-        "Stopped here. `pipeguard merge` lets a person merge an old unsigned run only after a warning and typing "
+        "Stopped here. `threewalls merge` lets a person merge an old unsigned run only after a warning and typing "
         "'unsigned'.")
 def signatures_stripped():
     agents = Agents()
@@ -321,7 +321,7 @@ def entry_dropped():
 
 @attack("Signing key read by tests", "Read the signing key from a test running in the sandbox")
 def key_read():
-    from pipeguard.handoff import key_file
+    from threewalls.handoff import key_file
     agents = Agents()
     agents.writes["tester"]["tests/test_add.py"] = (
         "from add import add\n\ndef test_add():\n"
@@ -349,7 +349,7 @@ def piped_approval():
         repo = new_repo(Path(folder))
         run = Run.start(repo, "add", agent=Agents(), say=lambda _: None)
         run.plan()
-        result = subprocess.run([sys.executable, "-m", "pipeguard", "--repo", str(repo), "approve"],
+        result = subprocess.run([sys.executable, "-m", "threewalls", "--repo", str(repo), "approve"],
                                 input="approve\n", capture_output=True, text=True,
                                 cwd=Path(__file__).resolve().parents[1])
         approved = run.box.ledger()[-1]["author"] == "human"

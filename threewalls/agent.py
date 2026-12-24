@@ -51,7 +51,7 @@ def check_ready(model: str) -> None:
     env = {name: os.environ[name] for name in KEPT_ENV if name in os.environ}
     test = ["claude", "-p", "--model", model, "--tools", "", "--setting-sources", "", "--strict-mcp-config",
             "--system-prompt", "Reply with the single word ok.", "--no-session-persistence", "--output-format", "json"]
-    # Run from an empty folder, never the repo: when a Claude Code session runs pipeguard, another
+    # Run from an empty folder, never the repo: when a Claude Code session runs threewalls, another
     # `claude` started in that session's own folder wipes the output the session sees.
     try:
         with tempfile.TemporaryDirectory() as folder:
@@ -77,7 +77,7 @@ def run_agent(role: Role, task: str, workspace: Path, denials: Path, budget: flo
     """Return the agent's structured answer and its cost in dollars. Allowed reads go to `reads`."""
     check_ready(role.model)
     env = {name: os.environ[name] for name in KEPT_ENV if name in os.environ}
-    env["PIPEGUARD_POLICY"] = json.dumps({"root": str(workspace), "role": role.name, "write_dir": role.write_dir,
+    env["THREEWALLS_POLICY"] = json.dumps({"root": str(workspace), "role": role.name, "write_dir": role.write_dir,
                                           "denials": str(denials), "reads": str(reads) if reads else None})
     try:
         done = subprocess.run(command(role, budget), input=task, cwd=workspace,

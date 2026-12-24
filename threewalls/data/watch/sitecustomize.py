@@ -1,16 +1,16 @@
-"""pipeguard's watcher, loaded by every Python the sandboxed test run starts.
+"""threewalls's watcher, loaded by every Python the sandboxed test run starts.
 
 It uses Python's audit hooks (PEP 578), which report what code actually does:
 network lookups and connections, starting programs, writing files and loading
 native code. That's true however the code disguises it, since the report comes
-from Python itself. Events go to pipeguard through a named pipe outside the repo
+from Python itself. Events go to threewalls through a named pipe outside the repo
 copy, which the sandbox lets Python write to but not delete, so tests can add to
 the record but can't rewind or erase it. Python programs the tests start load this
 file too and report through the same pipe, since they open it by its path.
 
-It watches code that doesn't target pipeguard. Code written to dodge it, for
+It watches code that doesn't target threewalls. Code written to dodge it, for
 example by closing the pipe first, can. A run whose record never ends is reported.
-This file must not import pipeguard.
+This file must not import threewalls.
 """
 import json
 import os
@@ -20,14 +20,14 @@ import threading
 
 def _install() -> None:
     try:
-        settings = json.loads(os.environ["PIPEGUARD_WATCH"])
+        settings = json.loads(os.environ["THREEWALLS_WATCH"])
         fd = os.open(settings["pipe"], os.O_WRONLY | os.O_APPEND)
     except (KeyError, ValueError, TypeError, OSError):
-        return  # not started by pipeguard: nothing to report to
+        return  # not started by threewalls: nothing to report to
     # The first Python is the test command; the rest are programs it started. Only the
     # first must reach its end: a worker stopped by its pool never runs atexit.
-    top = "PIPEGUARD_WATCH_CHILD" not in os.environ
-    os.environ["PIPEGUARD_WATCH_CHILD"] = "1"
+    top = "THREEWALLS_WATCH_CHILD" not in os.environ
+    os.environ["THREEWALLS_WATCH_CHILD"] = "1"
     os.set_inheritable(fd, False)
     root = settings["root"].rstrip("/") + "/"
     folders = {"code": root + settings["code"].strip("/") + "/", "tests": root + settings["tests"].strip("/") + "/"}

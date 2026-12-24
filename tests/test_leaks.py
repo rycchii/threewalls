@@ -5,10 +5,10 @@ contain text that looks like a real key.
 """
 import pytest
 
-from pipeguard.config import CONFIG_FILE, ConfigError, parse
-from pipeguard.leaks import ALLOW, scan
-from pipeguard.pipeline import Run, Stop
-from pipeguard.workspace import PolicyViolation, git
+from threewalls.config import CONFIG_FILE, ConfigError, parse
+from threewalls.leaks import ALLOW, scan
+from threewalls.pipeline import Run, Stop
+from threewalls.workspace import PolicyViolation, git
 
 from test_pipeline import Agents, plan_and_approve, repo  # noqa: F401  (repo is a fixture)
 

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeguard import agent
-from pipeguard.agent import AgentError, check_ready
+from threewalls import agent
+from threewalls.agent import AgentError, check_ready
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +73,7 @@ def test_checks_each_model_once(monkeypatch):
 
 
 def test_check_runs_outside_the_repo(monkeypatch, tmp_path):
-    """Started in the folder of the Claude Code session running pipeguard, `claude` wipes that session's output."""
+    """Started in the folder of the Claude Code session running threewalls, `claude` wipes that session's output."""
     monkeypatch.chdir(tmp_path)
     claude_says(monkeypatch, reply(False, "ok"))
     check_ready("m")

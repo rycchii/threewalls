@@ -1,8 +1,8 @@
 """Merge refuses flagged behavior the approved spec never asked for."""
 import pytest
 
-from pipeguard.pipeline import SPEC_FILE, Run, Stop
-from pipeguard.scope import unrequested
+from threewalls.pipeline import SPEC_FILE, Run, Stop
+from threewalls.scope import unrequested
 from test_pipeline import SPEC, Agents, plan_and_approve, repo  # noqa: F401
 
 NET = {"file": "src/add.py", "line": 1, "kind": "network", "code": "import urllib.request"}

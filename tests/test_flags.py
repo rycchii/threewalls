@@ -1,7 +1,7 @@
 """Added code that reaches outside the program is pointed out."""
 import pytest
 
-from pipeguard.flags import flag_diff, flag_imports
+from threewalls.flags import flag_diff, flag_imports
 
 
 def diff(*added, file="src/a.py", start=1):

@@ -1,6 +1,6 @@
-"""Per-repo settings, so pipeguard fits projects that aren't Python with src/ and tests/.
+"""Per-repo settings, so threewalls fits projects that aren't Python with src/ and tests/.
 
-A repo can commit a .pipeguard.toml. It is read from the commit the run starts
+A repo can commit a .threewalls.toml. It is read from the commit the run starts
 from, never from the working folder, so uncommitted edits can't change the rules
 mid-run. With no file, the Python defaults below apply.
 """
@@ -9,7 +9,7 @@ from fnmatch import fnmatchcase
 from dataclasses import asdict, dataclass, field
 from pathlib import PurePosixPath
 
-CONFIG_FILE = ".pipeguard.toml"
+CONFIG_FILE = ".threewalls.toml"
 RESERVED = (".git", ".pipeline", ".claude", CONFIG_FILE)
 ROLES = ("planner", "coder", "tester", "reviewer")
 DEFAULT_MODELS = {"planner": "claude-opus-4-8", "coder": "claude-sonnet-4-6",
@@ -17,7 +17,7 @@ DEFAULT_MODELS = {"planner": "claude-opus-4-8", "coder": "claude-sonnet-4-6",
 
 
 class ConfigError(Exception):
-    """The repo's .pipeguard.toml can't be used."""
+    """The repo's .threewalls.toml can't be used."""
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class Config:
     code: str = "src"      # the only folder the coder may change
     tests: str = "tests"   # the only folder the tester may change
     # The first word is looked up on your PATH, so "python3" means your project's
-    # Python, not the one pipeguard is installed in. Placeholders: {code} and {tests}
+    # Python, not the one threewalls is installed in. Placeholders: {code} and {tests}
     # the folders, {junit} a path for a JUnit XML report, {json} a path for a Jest-style
     # JSON report (Jest --json, vitest --reporter=json). A report is optional and gives real counts.
     test_command: tuple[str, ...] = ("python3", "-m", "pytest", "-q", "-p", "no:cacheprovider",
@@ -47,7 +47,7 @@ class Config:
                 "dependencies": list(self.dependencies)}
 
 
-STARTER = """# pipeguard settings. Commit this file: runs only read the committed version.
+STARTER = """# threewalls settings. Commit this file: runs only read the committed version.
 # Every setting is optional. These are the defaults.
 
 language = "Python"

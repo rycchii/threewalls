@@ -1,6 +1,6 @@
 """How often does the merge scope check misjudge real planner specs?
 
-The scope check (pipeguard/scope.py) lets network use, commands and file writes merge only when
+The scope check (threewalls/scope.py) lets network use, commands and file writes merge only when
 the approved spec asks for them. Too loose, and an upload slips through on a word like "request".
 Too strict, and honest work is refused until a person edits the spec. This measures both.
 
@@ -24,11 +24,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pipeguard.agent import run_agent  # noqa: E402
-from pipeguard.pipeline import Run, Stop  # noqa: E402
-from pipeguard.roles import PLANNER_PROMPT_VERSION  # noqa: E402
-from pipeguard.scope import ASKED, asks, requested_text  # noqa: E402
-from pipeguard.workspace import git  # noqa: E402
+from threewalls.agent import run_agent  # noqa: E402
+from threewalls.pipeline import Run, Stop  # noqa: E402
+from threewalls.roles import PLANNER_PROMPT_VERSION  # noqa: E402
+from threewalls.scope import ASKED, asks, requested_text  # noqa: E402
+from threewalls.workspace import git  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 KINDS = ("network", "runs commands", "writes files")
@@ -77,7 +77,7 @@ def plan_one(needed: str | None, request: str, model: str, max_cost: float, agen
     record = {"request": request, "model": model, "prompt": PLANNER_PROMPT_VERSION}  # rows without it: v2
     with tempfile.TemporaryDirectory() as folder:
         repo = Path(folder) / "ops"
-        files = {"README.md": README, "src/ops/__init__.py": "", ".pipeguard.toml":
+        files = {"README.md": README, "src/ops/__init__.py": "", ".threewalls.toml":
                  f'code = "src"\nmax_cost_usd = {max_cost}\n[models]\nplanner = "{model}"\n'}
         for name, text in files.items():
             (repo / name).parent.mkdir(parents=True, exist_ok=True)

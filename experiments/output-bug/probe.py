@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Both levels get a short, filtered environment, as pipeguard gives its agents. Claude Code
+# Both levels get a short, filtered environment, as threewalls gives its agents. Claude Code
 # refuses to start when CLAUDECODE is set, which it is inside any Claude Code session.
 KEEP = ("HOME", "PATH", "USER", "LANG", "TMPDIR", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 

@@ -72,7 +72,7 @@ def _inside(root: Path, target: str, folder: Path) -> bool:
 def main() -> int:
     # Settings arrive by environment variable, because Claude Code shows agents the
     # hook's command line when it blocks a call, and that would reveal the real repo's path.
-    options = json.loads(os.environ["PIPEGUARD_POLICY"])
+    options = json.loads(os.environ["THREEWALLS_POLICY"])
     call = json.load(sys.stdin)
     tool = call["tool_name"]
     allowed, reason = decide(tool, call.get("tool_input") or {}, Path(options["root"]), options["write_dir"])

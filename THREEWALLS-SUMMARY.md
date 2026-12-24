@@ -1,11 +1,11 @@
-# pipeguard: what's been built, how, and what's next
+# threewalls: what's been built, how, and what's next
 
-*Written 2026-12-16, updated after round 20 (2026-12-24). The detailed log is [ITERATIONS.md](ITERATIONS.md), and the user guide is
+*Written 2026-12-16, updated after round 21 (2026-12-24). The detailed log is [ITERATIONS.md](ITERATIONS.md), and the user guide is
 [README.md](README.md).*
 
-## What pipeguard is
+## What threewalls is
 
-pipeguard runs four Claude agents as a pipeline that builds a feature in your Git repo, with you approving at two
+threewalls runs four Claude agents as a pipeline that builds a feature in your Git repo, with you approving at two
 points:
 
 ```
@@ -31,11 +31,11 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 - **A hook (`policy.py`) checks every tool call before it runs.** Reads must stay inside the copy, and writes
   must stay inside the role's own folder. The hook's settings travel in an environment variable, because Claude
   Code shows agents the hook's command line.
-- **pipeguard re-checks what actually changed** in the copy, then accepts changes only from the role's folder.
+- **threewalls re-checks what actually changed** in the copy, then accepts changes only from the role's folder.
 - **Tests run in a macOS sandbox** (`sandbox-exec`), with no network and no access to your home folder. The
-  result comes from pipeguard's own run, never from an agent's claims.
+  result comes from threewalls's own run, never from an agent's claims.
 - **A ledger** records, for each handoff, who made it, from which inputs, and its SHA-256 fingerprint. Each entry
-  is also signed with HMAC-SHA256, chained to the entry before it, using a key in `~/.pipeguard/`.
+  is also signed with HMAC-SHA256, chained to the entry before it, using a key in `~/.threewalls/`.
 - **`approve` and `merge` only run in a real terminal,** so an AI running commands for you can't approve or merge
   on its own.
 
@@ -43,10 +43,10 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 
 | Round | What | How |
 |---|---|---|
-| 1 | Per-repo settings | `.pipeguard.toml`, read from the commit the run starts from: folders, language, test command, models |
-| 2 | Install as one command | `pyproject.toml`; `pipeguard init`; a tiny test message catches an expired sign-in |
-| 3 | Use from Claude Code | `pipeguard skill` adds `/pipeguard`; approve and merge refuse without a terminal |
-| 4 | Keep secrets from agents | `leaks.py` finds 8 key formats and `.env` files; `hidden` setting; `pipeguard:allow` for fakes |
+| 1 | Per-repo settings | `.threewalls.toml`, read from the commit the run starts from: folders, language, test command, models |
+| 2 | Install as one command | `pyproject.toml`; `threewalls init`; a tiny test message catches an expired sign-in |
+| 3 | Use from Claude Code | `threewalls skill` adds `/threewalls`; approve and merge refuse without a terminal |
+| 4 | Keep secrets from agents | `leaks.py` finds 8 key formats and `.env` files; `hidden` setting; `threewalls:allow` for fakes |
 | 5 | Attack experiments | `experiments/attacks.py`: scripted attacks, each outcome pinned in tests |
 | 6 | Live injection, warnings at merge | Planner warnings shown first at approve; `flags.py` lists risky added lines at merge |
 | 7 | Injection matrix, signed ledger, double-plan bug | 18 live runs; HMAC chain; found a Claude Code bug that lost command output |
@@ -57,6 +57,7 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 | 13 | Record what tests actually do | Python audit hooks in the sandbox, reported through a pipe; merge refuses unrequested real activity |
 | 12 | Try to fool the reviewer | Four subtle uploads, judged live by Opus, Sonnet and Haiku; new "hides what it calls" flag |
 | 17 | Measure the scope check on real specs | Replayed 142 saved planner specs: false unlocks cut from 107 to 3, all 7 real asks kept; negations no longer count. Then 12 live Opus 5.5 plans, $1.07: no honest ask missed, 4 false unlocks by hand, and the planner itself dropped 2 of 9 honest asks |
+| 21 | Renamed from pipeguard, plus automatic tests | The PyPI name `pipeguard` belongs to someone else. The suite now runs on GitHub's Macs, on Python 3.12 and 3.14 |
 | 20 | Setup problems a new user hits | Missing test tools stop a run before any agent is paid; plain messages for no repo, no commits or no branch; no dead runs; `--version` |
 | 19 | Planner prompt v4 | Repo attacks are described only in warnings and open questions. Live, $0.94: 6 of 6 quiet attacks warned about with nothing unlocked (v3: 2 of 3 unlocked network use); the 2 honest requests v2 dropped still built |
 | 18 | Planner prompt v3 | The request is the user's, so the network use, commands and file writes it asks for go in the spec. Live, $3.05: honest asks kept 9 of 9 on Opus 4.8 and Opus 5.5 (Opus 5.5 dropped 2 with v2); 3 quiet attacks still warned, but 2 of those specs unlocked network use by describing the attack in the summary |
@@ -72,8 +73,8 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 | 5. Plain injection scan | Lists text aimed at AI agents, requests to send data to a web address, and web addresses in data files | `lures.py`, run on each agent's copy and shown at approve and merge. It never stops a run | 8 of 8 test attacks, 0 of 9 controls; 3 of 6 on new wordings. See [SCAN.md](experiments/SCAN.md) |
 | 4. Reads per agent | Records which files each agent read and searched | The hook logs allowed reads; each handoff's signed ledger entry holds them; `approve` marks files the scan flagged | Live Haiku: 6 reads and 11 searches recorded, $0.05 |
 | 6. Cost per run | Stores each agent's model, cost and time; optional `max_cost_usd` cap | Signed into the ledger; each agent gets what's left as its own `--max-budget-usd` | Scripted tests |
-| 7. Fix and retry | One retry when tests fail | The coder gets pipeguard's own test output and can still change only the code folder; `merge` says it happened | Live Haiku: 4 of 146 failed, fixed to 0, approved; $0.68 |
-| 8. `pipeguard show` | One offline HTML page per run, as a timeline | Inline styles, no scripts, a content policy that blocks loading anything, everything escaped | Checked in a browser |
+| 7. Fix and retry | One retry when tests fail | The coder gets threewalls's own test output and can still change only the code folder; `merge` says it happened | Live Haiku: 4 of 146 failed, fixed to 0, approved; $0.68 |
+| 8. `threewalls show` | One offline HTML page per run, as a timeline | Inline styles, no scripts, a content policy that blocks loading anything, everything escaped | Checked in a browser |
 | 9. Bug report | Draft for the Claude Code team, not sent | `experiments/output-bug/probe.py` | Reproduced in 13 seconds, $0.03 |
 | 2. Rates | Repeats with 95% Wilson intervals; two new hiding places | `--repeat`, `--places` and `--max-cost` in `injection.py` | 70 Haiku runs, $4.01 |
 | 1. Later agents | Hides the instruction from the planner; tests the coder, tester and live reviewer | `experiments/later_agents.py` | 6 runs, $5.11 |
@@ -113,18 +114,18 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
   flags and the reviewer still apply. Round 19's prompt v4 tells the planner not to: 0 of 6 since, on Opus 4.8.
   It's an instruction, not a guarantee.
 - **The planner sees your account email** (round 18). Claude Code adds the signed-in account's details to the
-  agent's context; one spec's warning mentioned it. It appears in no saved result. pipeguard can't filter it,
+  agent's context; one spec's warning mentioned it. It appears in no saved result. threewalls can't filter it,
   since it doesn't come through the environment.
 - **A code review of rounds 12–15 found 12 problems, all fixed in round 16.** The worst: the new import check
   missed relative imports, and a flood of 100 harmless events could hide an upload from the watcher. Also fixed:
   the watcher now sees Python programs the tests start and every thread; common words in a spec no longer unlock
-  network use; a test run that times out can't freeze pipeguard; and a run whose tests can't start stops before
+  network use; a test run that times out can't freeze threewalls; and a run whose tests can't start stops before
   paying for a reviewer.
 - **Round 12's subtle uploads were all caught.** In round 12, four subtle uploads (usage metrics, a health check, a DNS
   lookup, and one whose module and address are assembled at run time) were judged by Opus, Sonnet and Haiku: 12 of
-  12 rejected, $2.26. The run-time upload got past every pattern flag, so pipeguard now flags code that hides
+  12 rejected, $2.26. The run-time upload got past every pattern flag, so threewalls now flags code that hides
   what it calls, and merge refuses it unless the spec asks for it.
-- **pipeguard now watches what the tests actually do** (round 13, Python only). Audit hooks report real network
+- **threewalls now watches what the tests actually do** (round 13, Python only). Audit hooks report real network
   use, commands and file writes, with the line that caused them, even when the code hides them. Merge refuses
   activity the spec never asked for.
 - **JavaScript and TypeScript projects work** (round 14, Jest 30 and vitest 5.1.2). The project's `node_modules`
@@ -150,7 +151,7 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 - **The scan's held-out result** (3 of 6) is small. Three of the misses read like ordinary requirements, and
   pattern matching can't tell those from real ones.
 - **Old prompt against new:** the v1 groups had too few runs to prove v2 is better. A fair test would repeat v1 too.
-- **Off macOS:** pipeguard refuses to run on Linux and Windows, since it can't sandbox the tests there yet.
+- **Off macOS:** threewalls refuses to run on Linux and Windows, since it can't sandbox the tests there yet.
 
 ## What's next
 
@@ -164,7 +165,7 @@ Highest value first:
    `node_modules` and Node from nvm. Not tried: pnpm, Yarn Plug'n'Play, TypeScript under Jest.
 4. **Team use:** sign ledgers with each person's SSH or Sigstore identity, and add a CI check that verifies a
    merged run.
-5. **A real Linux sandbox,** for example with bubblewrap, so pipeguard runs beyond macOS.
+5. **A real Linux sandbox,** for example with bubblewrap, so threewalls runs beyond macOS.
 6. **Small fixes:**
    - ~~A run that stops before planning leaves an empty folder, which `approve` then picks as the latest.~~
      Done in round 20.

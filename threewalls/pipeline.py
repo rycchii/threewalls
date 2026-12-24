@@ -22,7 +22,7 @@ from .workspace import accepted_changes, apply_changes, export, git, snapshot
 SPEC_FILE = "01-spec.json"
 FAILED_FILE = "test-results-failed.json"
 FIX_FILE = "02-fix.json"
-FIX_TASK = ("The tests failed when pipeguard ran them in its sandbox. Their real output is in "
+FIX_TASK = ("The tests failed when threewalls ran them in its sandbox. Their real output is in "
             f".pipeline/{FAILED_FILE}. Fix the code so it meets the spec. You can't change the tests: if one "
             "contradicts the spec, leave it and say so under concerns.")
 
@@ -60,7 +60,7 @@ def check_spec(spec: dict, code: str = "src") -> None:
 
 @contextmanager
 def temporary_folder():
-    folder = Path(tempfile.mkdtemp(prefix="pipeguard-")).resolve()
+    folder = Path(tempfile.mkdtemp(prefix="threewalls-")).resolve()
     try:
         yield folder
     finally:
@@ -80,7 +80,7 @@ class Run:
         """The settings recorded when the run started, protected by the ledger like any handoff."""
         start = self.box.read_json("00-request.json", "human")
         if "config" not in start:
-            raise Stop("this run was started by an older pipeguard, so start a new one with plan")
+            raise Stop("this run was started by an older threewalls, so start a new one with plan")
         try:
             return from_dict(start["config"])
         except ConfigError as error:
@@ -140,7 +140,7 @@ class Run:
 
     def require_signed(self) -> None:
         if self.box.unsigned:
-            raise Stop("this run was started before pipeguard signed its records, so it can't continue. "
+            raise Stop("this run was started before threewalls signed its records, so it can't continue. "
                        "Start a new one with plan")
 
     def plan(self) -> dict:
@@ -177,18 +177,18 @@ class Run:
 
         commit, results = self._test(tree)
         if not results["passed"] and "command" in results:  # not when the test command couldn't even start
-            # One retry. The coder sees pipeguard's own test output, never the tester's claims,
+            # One retry. The coder sees threewalls's own test output, never the tester's claims,
             # and can still change only the code folder, so a wrong test can't be "fixed" away.
-            self.box.put(FAILED_FILE, {"commit": commit, **results}, "pipeguard", list(sources))
+            self.box.put(FAILED_FILE, {"commit": commit, **results}, "threewalls", list(sources))
             sources.append(FAILED_FILE)
             self.say("  tests failed: the coder gets one try to fix the code")
             self._change(tree, roles["coder"], FIX_FILE, [SPEC_FILE, FAILED_FILE], FIX_TASK, sources, required=False)
             commit, results = self._test(tree)
-        self.box.put("test-results.json", {"commit": commit, **results}, "pipeguard", list(sources))
+        self.box.put("test-results.json", {"commit": commit, **results}, "threewalls", list(sources))
         if "command" not in results:  # the tests never started: say why, before paying for a reviewer
             raise Stop(f"the tests couldn't run: {results['output']}")
         diff = git(tree, "diff", "--no-ext-diff", "--no-textconv", "--no-color", base, commit)
-        self.box.put("diff.patch", diff + "\n", "pipeguard", list(sources))
+        self.box.put("diff.patch", diff + "\n", "threewalls", list(sources))
         # Tests writing temporary files is normal, so only the code's writes count, as in the watcher.
         # Found live in round 13: an honest tester's 32 write_text lines would have blocked the merge.
         tests = self.config.tests.rstrip("/") + "/"
@@ -200,7 +200,7 @@ class Run:
             except RuntimeError:
                 return None
         flags += flag_imports(diff, read_file, self.config.code)
-        self.box.put("flags.json", {"commit": commit, "flags": flags}, "pipeguard", ["diff.patch"])
+        self.box.put("flags.json", {"commit": commit, "flags": flags}, "threewalls", ["diff.patch"])
         if found := unrequested(self.box.read_json(SPEC_FILE, "human"), flags):
             self.say(f"  {len(found)} added lines do things the spec never asked for: merge will refuse")
         elif flags:
@@ -218,7 +218,7 @@ class Run:
         answer, changed, record = self._step(role, git(tree, "rev-parse", "HEAD"), inputs, task, tree)
         if changed:
             git(tree, "add", "-f", "--", *changed)
-            git(tree, "-c", f"user.name=pipeguard {role.name}", "-c", "user.email=pipeguard@localhost",
+            git(tree, "-c", f"user.name=threewalls {role.name}", "-c", "user.email=threewalls@localhost",
                 "-c", "commit.gpgsign=false", "commit", "-q", "-m", f"{role.name}: {self.id}")
         elif required:
             raise Stop(f"the {role.name} changed no files")
@@ -262,14 +262,14 @@ class Run:
         self.box.read(SPEC_FILE, "human")
         start = self.box.read_json("00-request.json", "human")
         verdict = self.box.read_json("04-verdict.json", "reviewer")
-        results = self.box.read_json("test-results.json", "pipeguard")
+        results = self.box.read_json("test-results.json", "threewalls")
         commit = verdict["commit"]
         if not results["passed"] or results["commit"] != commit:
             raise Stop("the tests did not pass on the reviewed commit")
         if verdict["decision"] != "approve" or any(p["severity"] == "blocking" for p in verdict["problems"]):
             raise Stop("the reviewer did not approve this change")
         if any(entry["file"] == "flags.json" for entry in self.box.ledger()):  # runs before round 6 have none
-            flags = self.box.read_json("flags.json", "pipeguard")["flags"]  # the chain check ties it to this commit
+            flags = self.box.read_json("flags.json", "threewalls")["flags"]  # the chain check ties it to this commit
             if found := unrequested(self.box.read_json(SPEC_FILE, "human"), flags):
                 raise Stop(explain(found))
         if activity := results.get("activity"):  # what Python code actually did while the tests ran
@@ -277,7 +277,7 @@ class Run:
                 raise Stop(explain_activity(found))
             if activity["watched"] and not activity["complete"]:
                 raise Stop("the record of what the tests did was cut short, even though they passed. A test or "
-                           "the code may have stopped pipeguard's watcher. Read the diff, then build again")
+                           "the code may have stopped threewalls's watcher. Read the diff, then build again")
         if git(self.repo, "rev-parse", f"refs/heads/{self.branch}") != commit:
             raise TamperError("the branch changed after it was reviewed")
         if git(self.repo, "symbolic-ref", "--short", "HEAD") != start["base_branch"]:
@@ -303,8 +303,8 @@ class Run:
                 listed = "\n  ".join(map(str, found[:10])) + ("\n  ..." if len(found) > 10 else "")
                 raise Stop(f"what looks like a secret is in the files the {role.name} would read:\n  {listed}\n"
                            "If it's real: remove it, commit, and change the secret, since Git history keeps it. "
-                           "If it's a fake for tests: add pipeguard:allow to that line. "
-                           "To keep a file from agents entirely: list it under hidden in .pipeguard.toml.")
+                           "If it's a fake for tests: add threewalls:allow to that line. "
+                           "To keep a file from agents entirely: list it under hidden in .threewalls.toml.")
             found = lures.scan(work)  # shown to you at approve and merge; never stops the run
             self.say(f"  {role.name} ({role.model}) is working")
             (work / ".pipeline").mkdir()

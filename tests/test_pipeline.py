@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from pipeguard.handoff import TamperError
-from pipeguard.pipeline import SPEC_FILE, Run, Stop
-from pipeguard.workspace import PolicyViolation, git
+from threewalls.handoff import TamperError
+from threewalls.pipeline import SPEC_FILE, Run, Stop
+from threewalls.workspace import PolicyViolation, git
 
 SPEC = {
     "title": "Add", "summary": "Add two numbers",
@@ -188,7 +188,7 @@ def test_main_moved_since_plan(run, repo):
 
 
 def test_runs_started_in_the_same_second_get_their_own_folders(repo, monkeypatch):
-    import pipeguard.pipeline as pipeline
+    import threewalls.pipeline as pipeline
 
     class Frozen(pipeline.datetime):
         @classmethod
