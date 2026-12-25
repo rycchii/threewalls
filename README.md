@@ -56,8 +56,9 @@ them, they stop. This guards against an AI approving by mistake, not one that de
 
 ### On Linux
 
-Linux support is new. The sandbox and the full test suite are checked on Ubuntu 22.04 and 24.04 for every change,
-but no live AI run has been recorded on Linux yet, and other distributions haven't been tried.
+Linux support is new. The sandbox and the full test suite are checked on Ubuntu 22.04 and 24.04 for every change.
+One live AI run, a small feature, has been completed on Linux, in a GitHub codespace with Ubuntu 24.04. Other
+distributions haven't been tried.
 
 Tests run in [bubblewrap](https://github.com/containers/bubblewrap), so install it first:
 
@@ -77,6 +78,13 @@ If either step is missing, `plan` stops and shows you what to run, before any ag
 
 Ubuntu 24.04's own Python refuses `pip install --user`. Install threewalls in a virtual environment instead, along with
 your project's test tools.
+
+In a GitHub codespace, `python3` can be a shortcut in your home folder, which the sandbox hides. Make the virtual
+environment from the real Python instead:
+
+```bash
+"$(readlink -f "$(command -v python3)")" -m venv venv
+```
 
 ### From inside Claude Code
 

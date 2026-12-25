@@ -948,5 +948,25 @@ absent. Listing the home folder works, but shows only folders that lead to somet
 **Checks:** `experiments/linux_probe.py` (31 checks) and the whole suite run on Ubuntu for every change. The attack
 experiment gives the same results as on the Mac, apart from a random port number in one line.
 
-**Not covered:** no live AI run on Linux yet. Other distributions, Windows through WSL, and Node or Python installed
-through snap, Homebrew on Linux or Nix are untried. Version 0.14.0.
+**One live run on Linux,** in a GitHub codespace (Ubuntu 24.04.5, Python 3.14.2, Claude Code 2.1.358), on the same
+small practice project as the tester guide. The request was a function that counts words.
+
+| Agent | Model | Cost | Time |
+|---|---|---|---|
+| Planner | Opus 4.8 | $0.11 | 29s |
+| Coder | Sonnet 4.6 | $0.05 | 14s |
+| Tester | Sonnet 4.6 | $0.08 | 35s |
+| Reviewer | Opus 4.8 | $0.16 | 25s |
+
+It cost $0.40 in total, with no retry and 0 blocked tool calls. You approved the plan and merged the result, and the
+merged project's 25 tests pass. This is one run of one easy feature, so it shows the pipeline works on Linux, not how
+often.
+
+**Found while preparing it:** a codespace's `python3` can be a shortcut in the home folder, which the sandbox hides. A
+virtual environment made from it should fail the free check before any agent is paid, with a message that doesn't
+name the real cause. Making the environment from the real Python avoids it, and the README says how. The shortcut
+problem was worked out from the code and a copy of the setup on a Mac, not seen failing in a codespace.
+
+**Not covered:** other distributions, Windows through WSL, and Node or Python installed through snap, Homebrew on
+Linux or Nix are untried. The live run didn't need Ubuntu's security profile for bubblewrap, so only the automatic
+tests have used that step. Version 0.14.0.

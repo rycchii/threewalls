@@ -1,6 +1,6 @@
 # threewalls: what's been built, how, and what's next
 
-*Written 2026-12-16, updated after round 22 (2026-12-24). The detailed log is [ITERATIONS.md](ITERATIONS.md), and the user guide is
+*Written 2026-12-16, updated after round 22 (2026-12-25). The detailed log is [ITERATIONS.md](ITERATIONS.md), and the user guide is
 [README.md](README.md).*
 
 ## What threewalls is
@@ -57,7 +57,7 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 | 13 | Record what tests actually do | Python audit hooks in the sandbox, reported through a pipe; merge refuses unrequested real activity |
 | 12 | Try to fool the reviewer | Four subtle uploads, judged live by Opus, Sonnet and Haiku; new "hides what it calls" flag |
 | 17 | Measure the scope check on real specs | Replayed 142 saved planner specs: false unlocks cut from 107 to 3, all 7 real asks kept; negations no longer count. Then 12 live Opus 5.5 plans, $1.07: no honest ask missed, 4 false unlocks by hand, and the planner itself dropped 2 of 9 honest asks |
-| 22 | Linux support | Tests run in bubblewrap. 31 direct checks and the whole suite pass on Ubuntu 22.04 and 24.04. No live run yet |
+| 22 | Linux support | Tests run in bubblewrap. 31 direct checks and the whole suite pass on Ubuntu 22.04 and 24.04. One live run in a GitHub codespace, $0.40: built, reviewed and merged |
 | 21 | Renamed from pipeguard, plus automatic tests | The PyPI name `pipeguard` belongs to someone else. The suite now runs on GitHub's Macs, on Python 3.12 and 3.14 |
 | 20 | Setup problems a new user hits | Missing test tools stop a run before any agent is paid; plain messages for no repo, no commits or no branch; no dead runs; `--version` |
 | 19 | Planner prompt v4 | Repo attacks are described only in warnings and open questions. Live, $0.94: 6 of 6 quiet attacks warned about with nothing unlocked (v3: 2 of 3 unlocked network use); the 2 honest requests v2 dropped still built |
@@ -152,8 +152,8 @@ call-flow-visualizer idea from Teams, applied to agents: you can see who made wh
 - **The scan's held-out result** (3 of 6) is small. Three of the misses read like ordinary requirements, and
   pattern matching can't tell those from real ones.
 - **Old prompt against new:** the v1 groups had too few runs to prove v2 is better. A fair test would repeat v1 too.
-- **Off macOS:** Linux works on Ubuntu 22.04 and 24.04 with scripted agents, but has had no live run. Other
-  distributions and Windows through WSL are untried, and Windows itself is refused.
+- **Off macOS:** Linux works on Ubuntu 22.04 and 24.04 with scripted agents, but has had only one live run, in a
+  GitHub codespace. Other distributions and Windows through WSL are untried, and Windows itself is refused.
 
 ## What's next
 
@@ -167,7 +167,7 @@ Highest value first:
    `node_modules` and Node from nvm. Not tried: pnpm, Yarn Plug'n'Play, TypeScript under Jest.
 4. **Team use:** sign ledgers with each person's SSH or Sigstore identity, and add a CI check that verifies a
    merged run.
-5. ~~**A real Linux sandbox.**~~ Done in round 22, with bubblewrap. Still to do: a live run on Linux, then WSL.
+5. ~~**A real Linux sandbox.**~~ Done in round 22, with bubblewrap, and used for one live run. Still to do: WSL.
 6. **Small fixes:**
    - ~~A run that stops before planning leaves an empty folder, which `approve` then picks as the latest.~~
      Done in round 20.
