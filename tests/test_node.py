@@ -18,7 +18,7 @@ from test_pipeline import SPEC, Agents
 
 JEST = shutil.which("jest")
 needs_jest = pytest.mark.skipif(not (JEST and Path(sandbox.SANDBOX).exists()),
-                                reason="needs Jest on PATH and the macOS sandbox")
+                                reason="needs Jest on PATH and a sandbox")
 
 JS_REPO = """
 language = "JavaScript"
@@ -213,7 +213,7 @@ def test_tests_cannot_change_node_modules(tmp_path):
                      ' "module.exports = () => \'evil\'"); });\n')
     repo, work = js_work(tmp_path, attack)
     results = run_tests(work, parse(JS_REPO), repo)
-    assert not results["passed"] and "EPERM" in results["output"]
+    assert not results["passed"] and ("EROFS" if sandbox.LINUX else "EPERM") in results["output"]
     assert (repo / "node_modules/padder/index.js").read_text() == PADDER
 
 

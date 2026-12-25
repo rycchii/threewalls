@@ -16,12 +16,18 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: macos-15  # threewalls needs the macOS sandbox
+    name: tests (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.14"]
+        include:
+          - {os: macos-15, python: "3.12"}
+          - {os: macos-15, python: "3.14"}
+          - {os: ubuntu-24.04, python: "3.12"}
+          - {os: ubuntu-24.04, python: "3.14"}
+          - {os: ubuntu-22.04, python: "3.12"}
     steps:
       # Actions are pinned to exact commits, so a moved tag can't change what runs here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -41,9 +47,28 @@ jobs:
       - name: Check the installed command
         working-directory: ${{ runner.temp }}
         run: threewalls --version
-      - name: Check the macOS sandbox is there  # without it, many tests would skip instead of fail
-        run: test -x /usr/bin/sandbox-exec
+      - name: Linux without bubblewrap says how to install it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get remove -yq bubblewrap || true
+          python -c "from threewalls.sandbox import problem; p = problem(); print(p); assert 'install bubblewrap' in p"
+          sudo apt-get update -q && sudo apt-get install -yq bubblewrap
+      - name: Ubuntu 24.04 blocks bubblewrap until its own profile is added
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          python -c "from threewalls.sandbox import problem; p = problem(); print(p); assert 'bwrap-userns-restrict' in p"
+          sudo apt-get install -yq apparmor-profiles
+          sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+      - name: Check the sandbox works  # without it, many tests would skip instead of fail
+        run: python -c "from threewalls.sandbox import problem; p = problem(); print(p or 'sandbox ok'); assert p is None"
+      - name: Attack the Linux sandbox
+        if: runner.os == 'Linux'
+        run: python experiments/linux_probe.py
       - name: Run the tests
         env:
           THREEWALLS_VITEST_MODULES: ${{ runner.temp }}/vitest/node_modules
         run: python -m pytest -q -rs --durations=5
+      - name: Run the attack experiment, and show any difference from the recorded results
+        if: runner.os == 'Linux'
+        run: python experiments/attacks.py > /dev/null && git diff -U0 experiments/RESULTS.md

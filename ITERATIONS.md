@@ -926,3 +926,27 @@ The reviewer's prompt names the tool, so that one word changed there. No live ru
 request, with Jest and vitest installed so nothing is skipped. One Jest test wrongly assumed Node is installed
 outside the home folder, and was corrected. Known gap: Jest installed in a different folder from Node can't find
 Node inside the sandbox. Version 0.13.0.
+
+## Round 22: Linux
+
+**Why:** threewalls only ran on macOS, because AI-written tests need a sandbox.
+
+**Trial first.** bubblewrap was tried on GitHub's Ubuntu 22.04 and 24.04 machines before changing threewalls. Each
+direct attack ran inside, where it must fail, and all but a few also outside, where it must work.
+
+| Found | What changed |
+|---|---|
+| Ubuntu 24.04 blocks bubblewrap by default | `sandbox.problem()` starts it for real before any agent is paid, and prints the commands that install Ubuntu's own profile |
+| A write outside the project seemed to work, then vanished. Real files were safe, but broken code could look fine | The rest of the file system is now read-only, so the write fails, as on macOS |
+| Six tests assumed a Mac | Four expected its wording or behavior, and two ran threewalls itself, which refused Linux. All cover both now |
+| The checker reported 11 false problems on Python 3.14 | Errors there quote the attack's own code, which holds the word the checker looks for. It now needs that word on a line of its own |
+
+**How it differs from macOS:** the Linux sandbox starts empty and adds what tests need, instead of starting with
+everything and hiding what's private. So blocked files look missing instead of forbidden, and a blocked server looks
+absent. Listing the home folder works, but shows only folders that lead to something the tests need.
+
+**Checks:** `experiments/linux_probe.py` (31 checks) and the whole suite run on Ubuntu for every change. The attack
+experiment gives the same results as on the Mac, apart from a random port number in one line.
+
+**Not covered:** no live AI run on Linux yet. Other distributions, Windows through WSL, and Node or Python installed
+through snap, Homebrew on Linux or Nix are untried. Version 0.14.0.
